@@ -58,3 +58,16 @@ Two paths lead from $b$ to the critical values $p_1$ and $p_2$.
   \fill (1.8,0) circle (2pt) node[below] {$p_2$};
 \end{tikzpicture}
 \]
+
+## A cylinder
+
+The dotted arc traces the hidden half of the lower rim.
+
+$$
+\begin{tikzpicture}[thick,teal]
+  \draw (0,2) ellipse (1 and .3);
+  \draw (-1,2) -- (-1,0)
+    arc (-180:0:1 and .3) -- (1,2);
+  \draw[dotted] (-1,0) arc (180:0:1 and .3);
+\end{tikzpicture}
+$$

@@ -79,6 +79,19 @@
       \end{tikzpicture}
       \]
     </section>
+
+    <section class="wide">
+      <h2>A cylinder</h2>
+      <p>The dotted arc traces the hidden half of the lower rim.</p>
+      $$
+      \begin{tikzpicture}[thick,teal]
+        \draw (0,2) ellipse (1 and .3);
+        \draw (-1,2) -- (-1,0)
+          arc (-180:0:1 and .3) -- (1,2);
+        \draw[dotted] (-1,0) arc (180:0:1 and .3);
+      \end{tikzpicture}
+      $$
+    </section>
   </main>
 </body>
 </html>
