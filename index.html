@@ -3,102 +3,71 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KaTikZ · HTML playground</title>
-<style>/*FONTS*/</style>
-<style>
-*{box-sizing:border-box}
-body{margin:0 auto;max-width:1420px;padding:26px 4vw 20px;background:#f4f3ee;color:#163239;font:15px/1.5 system-ui,sans-serif}
-header,nav,.bar,footer,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-header,footer,.bar{justify-content:space-between}
-h1{font:italic 44px/1.1 Georgia,serif;letter-spacing:-2px;margin:0}
-nav{gap:3px;padding:4px;border-radius:9px;background:#e3e9e5}
-nav a{padding:6px 14px;text-decoration:none;border-radius:6px;font-weight:500}
-nav a:hover{background:#f4f8f5}
-nav a[aria-current]{background:#fff;box-shadow:0 1px 3px #16323922}
-button,.open{font:500 14px system-ui;cursor:pointer;border:1px solid #aabbba;border-radius:6px;background:white;color:#144d50;padding:9px 14px}
-button:hover,.open:hover{border-color:#144d50;background:#e2efec}
-.primary{background:#155954;color:white;border-color:#155954}.primary:hover{background:#10443e}
-input{position:absolute;opacity:0;width:1px;height:1px}.open:focus-within{outline:2px solid teal}
-main{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0 12px}
-section{min-width:0;overflow:hidden;border:1px solid #cdd6d3;border-radius:10px;background:white}
-.bar{padding:12px 20px;font:600 12px/1.5 system-ui;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #dce3e0;color:#265850;background:#f9fbfa}
-#status{font-weight:400;letter-spacing:0;text-transform:none}
-textarea,article,iframe{height:clamp(510px,calc(100vh - 205px),1200px);width:100%;overflow:auto;display:block}
-iframe{border:0}
-textarea{padding:20px;border:0;resize:none;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;background:#102f36;color:#e1f7ef;tab-size:2}
-textarea:focus-visible{outline:2px solid #62cbb5;outline-offset:-3px}
-article{padding:18px 28px;font:18px/1.55 Georgia,serif;overflow-wrap:anywhere}
-article h2{font-size:26px;font-weight:normal;margin:0 0 .4em}
-article h2:not(:first-child){border-top:1px solid #ddd;padding-top:16px;margin-top:22px}
-article p{margin:.6em 0}pre,.katex-display{overflow:auto}
-footer{font-size:13px;color:#39595a}a{color:inherit}
-@media(max-width:860px){main{grid-template-columns:1fr}textarea{height:40vh}article{height:auto;min-height:220px}header{gap:18px}}
-</style>
-<header><h1>KaTikZ</h1><nav aria-label="Playground"><a href="index.html" id="html">HTML</a><a href="md.html" id="md">Markdown</a></nav><div class="actions"><button id="reset">Reset example</button><label class="open">Open .html<input type="file" id="pick" accept=".html,.htm"></label><button class="primary" id="save">Save HTML</button></div></header>
-<main>
-<section><div class="bar"><label for="source">HTML source</label></div><textarea spellcheck="false" id="source"></textarea></section>
-<section><div class="bar">Preview<span id="status" aria-live="polite"></span></div><iframe id="output" title="Rendered webpage" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></section>
-</main>
-<footer><span>Edit the source to update the preview.</span><a href="https://github.com/pzhoumath/KaTikZ">Source on GitHub ↗</a></footer>
-<script>/*LIBRARIES*/</script>
-<script>
-const isHTML = 'html' === 'html';
-document.getElementById('html').setAttribute('aria-current', 'page');
-const sample="\u003c!doctype html>\n\u003chtml lang=\"en\">\n\u003chead>\n  \u003cmeta charset=\"utf-8\">\n  \u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  \u003cstyle>\n    body { margin: 2em; color: #163239; font: 18px/1.5 Georgia, serif; }\n    h1 { font-size: 1.6em; font-weight: normal; }\n  \u003c/style>\n  \u003ctitle>KaTikZ auto-render example\u003c/title>\n  \u003cscript defer src=\"https://pzhoumath.github.io/KaTikZ/dist/katikz.js\">\u003c/script>\n\u003c/head>\n\u003cbody>\n  \u003cmain>\n    \u003ch1>Maps of the real line\u003c/h1>\n    \u003cp>$\\gdef\\RR{\\mathbb{R}}$ Consider the morphism $f:\\RR\\to\\RR$.\u003c/p>\n    \u003cp>A solid arrow $\\tikz{\\draw[blue,->] (0,0) -- (0.5,0);}$ and a dashed arrow\n      \\(\\tikz{\\draw[dashed,->] (0,0) -- (0.5,0);}\\) can sit in the same sentence.\u003c/p>\n    $$\n    \\begin{tikzcd}\n      \\RR \\arrow[r,\"f\"] &amp; \\RR\n    \\end{tikzcd}\n    $$\n\n    \\[\n    \\begin{tikzpicture}\n      \\draw[blue,->] (0,0) -- (2,0);\n      \\node[above] at (1,0) {$x$};\n    \\end{tikzpicture}\n    \\]\n\n    \u003cp>The identity satisfies \\(f\\circ\\mathrm{id}_\\RR=f\\).\u003c/p>\n    \\[ (g\\circ f)(x) = g(f(x)) \\]\n  \u003c/main>\n\u003c/body>\n\u003c/html>\n";
-const el=id=>document.getElementById(id);
-const source=el('source'),output=el('output');
-let timer;
-let filename = 'example.html';
-let revision = 0;
-function render(){
-  if (isHTML) {
-    output.srcdoc = source.value;
-    return;
-  }
-  const scroll=output.scrollTop;
-  try{
-    KaTikZ.renderMarkdown(source.value,output);
-    const boxes=output.querySelectorAll('.math-diagram');
-    const n=[...boxes].filter(b=>b.querySelector('svg')).length;
-    el('status').textContent=n+' / '+boxes.length+' diagrams';
-    output.scrollTop=scroll;
-  }catch(error){el('status').textContent=error.message}
-}
-function load(text, name){
-  if(source.value&&source.value!==sample&&!confirm('Replace the current source? Save a copy first if you need it.'))return;
-  clearTimeout(timer);
-  filename = name;
-  source.value = text;
-  render();
-  source.scrollTop = output.scrollTop = 0;
-}
-source.oninput = () => {
-  revision++;
-  clearTimeout(timer);
-  timer = setTimeout(render, 250);
-};
-el('pick').onchange = async event => {
-  const file = event.target.files[0];
-  if (!file) return;
-  event.target.value = '';
-  const request = ++revision;
-  try {
-    const text = await file.text();
-    if (request === revision) load(text, file.name);
-  } catch {
-    if (request === revision) el('status').textContent = 'Could not read ' + file.name;
-  }
-};
-function reset() {
-  revision++;
-  load(sample, 'example.html');
-}
-el('reset').onclick = reset;
-el('save').onclick=()=>{
-  const a=document.createElement('a');
-  a.download=filename;a.href=URL.createObjectURL(new Blob([source.value],{type:isHTML ? 'text/html' : 'text/markdown'}));
-  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-};
-reset();
-if (!isHTML) document.fonts.ready.then(render);
-</script>
+
+<link rel="stylesheet" href="demo/playground.css">
+<script defer src="demo/playground.js"></script>
+<body>
+  <header>
+    <h1>KaTikZ</h1>
+    <nav aria-label="Playground">
+      <a href="index.html" id="html" aria-current="page">HTML</a>
+      <a href="md.html" id="md">Markdown</a>
+    </nav>
+    <div class="actions">
+      <button id="reset">Reset example</button>
+      <label class="open">Open .html<input type="file" id="pick" accept=".html,.htm"></label>
+      <button class="primary" id="save">Save HTML</button>
+    </div>
+  </header>
+  <main>
+    <section>
+      <div class="bar"><label for="source">HTML source</label></div>
+      <textarea spellcheck="false" id="source">&lt;!doctype html>
+&lt;html lang="en">
+&lt;head>
+  &lt;meta charset="utf-8">
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1">
+  &lt;style>
+    body { margin: 2em; color: #163239; font: 18px/1.5 Georgia, serif; }
+    h1 { font-size: 1.6em; font-weight: normal; }
+  &lt;/style>
+  &lt;title>KaTikZ auto-render example&lt;/title>
+  &lt;script defer src="https://pzhoumath.github.io/KaTikZ/dist/katikz.js">&lt;/script>
+&lt;/head>
+&lt;body>
+  &lt;main>
+    &lt;h1>Maps of the real line&lt;/h1>
+    &lt;p>$\gdef\RR{\mathbb{R}}$ Consider the morphism $f:\RR\to\RR$.&lt;/p>
+    &lt;p>A solid arrow $\tikz{\draw[blue,->] (0,0) -- (0.5,0);}$ and a dashed arrow
+      \(\tikz{\draw[dashed,->] (0,0) -- (0.5,0);}\) can sit in the same sentence.&lt;/p>
+    $$
+    \begin{tikzcd}
+      \RR \arrow[r,"f"] &amp;amp; \RR
+    \end{tikzcd}
+    $$
+
+    \[
+    \begin{tikzpicture}
+      \draw[blue,->] (0,0) -- (2,0);
+      \node[above] at (1,0) {$x$};
+    \end{tikzpicture}
+    \]
+
+    &lt;p>The identity satisfies \(f\circ\mathrm{id}_\RR=f\).&lt;/p>
+    \[ (g\circ f)(x) = g(f(x)) \]
+  &lt;/main>
+&lt;/body>
+&lt;/html>
+</textarea>
+    </section>
+    <section>
+      <div class="bar">Preview<span id="status" aria-live="polite"></span></div>
+      <iframe id="output" title="Rendered webpage" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+    </section>
+  </main>
+  <footer>
+    <span>Edit the source to update the preview.</span>
+    <a href="https://github.com/pzhoumath/KaTikZ">Source on GitHub ↗</a>
+  </footer>
+</body>
 </html>

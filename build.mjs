@@ -14,6 +14,8 @@ const scan=read('src/scan.js');
 const js=join(read('src/markdown.js'),renderer,scan);
 mkdirSync('dist',{recursive:true});
 write('dist/katikz-md.js',js);
+write('dist/markdown-libraries.js',join('/*!\n'+notices+'*/',md,katex));
+write('dist/katex.css',css);
 write('dist/katikz.js',join(
   '/*! Bundled KaTeX\n'+read('node_modules/katex/LICENSE')+'*/\n'+
     'if (!window.katex) {\n'+katex+'\n}',
@@ -22,21 +24,25 @@ write('dist/katikz.js',join(
 ));
 const template = read('demo/template.html');
 const htmlExample = read('demo/auto.html').replace('../dist/katikz.js', 'https://pzhoumath.github.io/KaTikZ/dist/katikz.js');
-const sample = text => JSON.stringify(text).replaceAll('<','\\u003c');
+const sample = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
 write('index.html', template
   .replaceAll('/*MODE*/', 'HTML')
   .replaceAll('/*EXT*/', 'html')
   .replace('/*ACCEPT*/', '.html,.htm')
+  .replace('id="html"', 'id="html" aria-current="page"')
+  .replace('<!--LIBRARIES-->', '')
   .replace('<!--OUTPUT-->', '<iframe id="output" title="Rendered webpage" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>')
-  .replace('/*EXAMPLE*/', () => sample(htmlExample)));
+  .replace('<!--EXAMPLE-->', () => sample(htmlExample)));
 write('md.html',template
   .replaceAll('/*MODE*/', 'Markdown')
   .replaceAll('/*EXT*/', 'md')
   .replace('/*ACCEPT*/', '.md,.markdown,.txt')
   .replace('<!--OUTPUT-->', '<article id="output"></article>')
-  .replace('/*FONTS*/',()=>css)
-  .replace('/*LIBRARIES*/',()=>join('/*!\n'+notices+'*/',md,katex,js).replace(/<\/script/gi,'<\\/script'))
-  .replace('/*EXAMPLE*/',()=>sample(read('demo/example.md'))));
+  .replace('id="md"', 'id="md" aria-current="page"')
+  .replace('<!--LIBRARIES-->', `<link rel="stylesheet" href="dist/katex.css">
+<script defer src="dist/markdown-libraries.js"></script>
+<script defer src="dist/katikz-md.js"></script>`)
+  .replace('<!--EXAMPLE-->',()=>sample(read('demo/example.md'))));
 cpSync('vscode','dist/vscode',{recursive:true});
 cpSync('src/markdown.js','dist/vscode/markdown.js');
 cpSync(k+'fonts','dist/vscode/fonts',{recursive:true});
