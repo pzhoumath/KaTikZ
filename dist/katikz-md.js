@@ -134,33 +134,6 @@
     return a.map((x) => x.trim());
   }
 
-  const macros = {
-    "\\wt": "\\widetilde",
-    "\\ud": "\\underline",
-    "\\fg": "\\mathfrak{g}",
-    "\\Id": "\\mathrm{Id}",
-    "\\act": "\\text{act}",
-    "\\Vit": "\\mathsf{Vit}",
-    "\\MCB": "{\\mathcal M^\\times}",
-    "\\RM": "\\setminus",
-    "\\cG": "\\mathcal{G}",
-    "\\bfi": "\\mathbf{i}",
-    "\\bfT": "\\mathbf{T}",
-    "\\bfW": "\\mathbf{W}",
-    "\\D": "\\mathcal{D}",
-    "\\protect": "",
-    "\\ootimes": "\\mathbin{\\bigcirc\\!\\!\\!\\!\\otimes}",
-    "\\onestop": "\\circ\\!\\scriptscriptstyle\\blacksquare",
-    "\\twostop": "\\scriptscriptstyle\\blacksquare\\!\\circ\\!\\blacksquare",
-    "\\Tilde": "\\tilde",
-    "\\bm": "\\boldsymbol",
-  };
-  for (const c of "HIVUCSP RT".replace(" ", ""))
-    macros["\\" + c] = "\\mathbb{" + c + "}";
-  for (const c of "abcdefghijklmnopqrstuvwxyz")
-    macros["\\" + c + "cal"] = "\\mathcal{" + c.toUpperCase() + "}";
-  for (const c of ["Sym", "Coh", "Hom", "LGr", "coev", "graph"])
-    macros["\\" + c] = "\\operatorname{" + c + "}";
   function style(s) {
     let o = { color: "currentColor", bend: 0, width: 1.35 };
     for (let p of split(s || "", ",")) {
@@ -353,15 +326,7 @@
   }
   function color(v) {
     const table = {
-      cone: "#1450aa",
-      ctwo: "#be2828",
-      cdel: "#14823c",
-      kblue: "#194dbf",
-      kgreen: "#0d8c40",
-      korange: "#d9730d",
       BrickRed: "#b63229",
-      bdr: "#d0021b",
-      stopg: "#7ed321",
       violet: "#800080",
       green: "#00e000",
       purple: "#bf0040",
@@ -413,7 +378,7 @@
 
   function draw(code, kind, host, { inline = false, pageMacros } = {}) {
     const katex = window.katex || initialKaTeX;
-    const labelMacros = { ...macros, ...pageMacros };
+    const labelMacros = { ...pageMacros };
     let s = code
         .trim()
         .replace(/(^|[^\\])%[^\n]*/g, "$1")
@@ -471,8 +436,6 @@
         el.style.transform += " rotate(" + -Number(rotation[1]) + "deg)";
       }
       tex = tex
-        .replace(/\\cal\s*\{/g, "\\mathcal{")
-        .replace(/\\frak\s*\{/g, "\\mathfrak{")
         .replace(/\\\(|\\\)/g, "")
         .replace(/#(\d)/g, "\\#$1");
       katex.render(tex.replace(/^\$|\$$/g, ""), el, {
@@ -698,40 +661,12 @@
       function tick(n = 1) {
         if ((budget -= n) < 0) fail("Diagram exceeds work limit");
       }
-      const vars = new Map([
-          ["sca", "1.5"],
-          ["sayNumberColor", "black"],
-        ]),
-        counters = { sayCounter: 1, shLeft: 0, shRight: 0 };
-      let templates = [];
-      if (/\\shN\b/.test(s)) {
-        const sh = {
-          shN: 6,
-          shNL: 3,
-          shNR: 3,
-          shNOne: 3,
-          shNROut: 4,
-          shDashOut: 5,
-          shList: "1,4,5",
-          ...window.MathDiagrams?.shuffle,
-        };
-        for (const [k, v] of Object.entries(sh)) vars.set(k, String(v));
-        templates.push(
-          "Shuffle preview uses n=" + sh.shN + ", left indices " + sh.shList,
-        );
-      }
+      const vars = new Map();
+      const counters = Object.create(null);
+      const templates = [];
       if (/#\d/.test(s))
         templates.push("Unbound macro parameters shown literally");
-      if (s.includes("sayCounter")) templates.push("Sample counter value 1");
       const macrosLocal = new Map();
-      macrosLocal.set("disk", {
-        n: 0,
-        body: "\n  \\draw[bdr,line width=1.2pt] (0,0) circle (1.5);\n  \\foreach \\a in {90,210,330}{\\draw[white,line width=2.4pt] (\\a-7:1.5) arc (\\a-7:\\a+7:1.5);\n    \\draw[stopg,line width=1.8pt,dash pattern=on 2pt off 2pt] (\\a-7:1.5) arc (\\a-7:\\a+7:1.5);}",
-      });
-      macrosLocal.set("band", {
-        n: 1,
-        body: "\n  \\draw[thick] (0,0)--(12,0);\n  \\draw[thick] (0,3)--(12,3);\n  \\draw[dotted] (0,0)--(0,3);\n  \\draw[dotted] (12,0)--(12,3);\n  \\draw[dashed] (5,0)--(5,3);\n  \\draw[dashed] (7,0)--(7,3);\n  \\node at (6,1.5) {$A$};\n  \\ifnum#1=1\\relax\n    \\fill[red] (3.3,2.93) rectangle (3.7,3.07);\n    \\fill[red] (8.3,-0.07) rectangle (8.7,0.07);\n  \\fi\n",
-      });
       function subst(t, v) {
         for (let i = 0; i < 12; i++) {
           const old = t;
@@ -847,12 +782,7 @@
         }
         return out;
       }
-      const styles = new Map([
-        ["sta", "line width=1pt,blue!75!black"],
-        ["stb", "line width=1pt,teal!70!black"],
-        ["seam", "dashed,gray"],
-        ["hidden", "line width=1pt,dashed"],
-      ]);
+      const styles = new Map();
       const named = new Map(),
         paths = new Map(),
         stack = [];
