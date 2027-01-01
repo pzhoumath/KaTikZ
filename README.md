@@ -1,6 +1,8 @@
 # KaTikZ
 
-Render LaTeX math with KaTeX and draw a subset of `tikzcd` and `tikzpicture` on websites and in VS Code Markdown previews.
+KaTikZ builds on [KaTeX](https://katex.org/) to render math and TikZ diagrams on websites and in VS Code Markdown previews.
+
+**KaTeX typesets every formula and diagram label.** KaTikZ parses a subset of `tikzcd` and `tikzpicture`, measures the labels to lay out diagrams, and draws paths and arrows in SVG.
 
 **[HTML playground](https://pzhoumath.github.io/KaTikZ/)** · **[Markdown playground](https://pzhoumath.github.io/KaTikZ/md.html)**
 
