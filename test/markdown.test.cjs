@@ -22,6 +22,13 @@ test('display and inline math',()=>{
   assert.equal((html.match(/data-display="true"/g)||[]).length,2);
   assert.equal((html.match(/data-display="false"/g)||[]).length,2);
 });
+for (const [start, end] of [['$', '$'], ['\\(', '\\)']]) {
+  test('preserve inline TikZ and its math label in '+start,()=>{
+    const picture = String.raw`\tikz{\node at (0,0) {$x_1$};}`;
+    const html = md.render('Before '+start+picture+end+' after.');
+    assert.equal(html, '<p>Before <span class="math-diagram" data-tikz-inline="tikzpicture">'+md.utils.escapeHtml(picture)+'</span> after.</p>\n');
+  });
+}
 test('literal code examples are unchanged',()=>{
   assert.doesNotMatch(md.render('~~~latex\n'+diagram+'\n~~~\n\n'+String.fromCharCode(96)+'$x$'+String.fromCharCode(96)),/language-tikzcd|tikzjs-formula/);
 });

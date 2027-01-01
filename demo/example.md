@@ -12,6 +12,8 @@ The base change map is
 g^* Rf_* \mathcal F \to Rf'_* (g')^* \mathcal F.
 \]
 
+The blue arrow $\tikz{\draw[blue,->] (0,0) -- (0.5,0);}$ depicts the direction of a map $f:X\to Y$.
+
 ## A decorated crossing
 
 \[

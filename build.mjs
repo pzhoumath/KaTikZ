@@ -9,9 +9,16 @@ const css=read(k+'katex.min.css').replace(/src:url\((fonts\/[^)]+\.woff2)\)[^}]+
 const notices=['katex','markdown-it'].map(name=>name+'\n'+read('node_modules/'+name+'/LICENSE')).join('\n');
 const join=(...parts)=>parts.join('\n;\n');
 const renderer=read('src/renderer.js');
-const js=join(read('src/markdown.js'),renderer);
+const scan=read('src/scan.js');
+const js=join(read('src/markdown.js'),renderer,scan);
 mkdirSync('dist',{recursive:true});
 write('dist/katikz.js',js);
+write('dist/katikz-auto.js',join(
+  '/*! Bundled KaTeX\n'+read('node_modules/katex/LICENSE')+'*/\n'+
+    'if (!window.katex) {\n'+katex+'\n}',
+  renderer,
+  read('src/auto.js').replace('/*KATEX_CSS*/ ""',()=>JSON.stringify(css))
+));
 write('index.html',read('demo/template.html')
   .replace('/*FONTS*/',()=>css)
   .replace('/*LIBRARIES*/',()=>join(md,katex,js).replace(/<\/script/gi,'<\\/script'))
@@ -22,4 +29,4 @@ cpSync('src/markdown.js','dist/vscode/markdown.js');
 cpSync(k+'fonts','dist/vscode/fonts',{recursive:true});
 cpSync(k+'katex.min.css','dist/vscode/katex.min.css');
 cpSync('node_modules/katex/LICENSE','dist/vscode/LICENSE-katex');
-write('dist/vscode/preview.js',join(katex,renderer));
+write('dist/vscode/preview.js',join(katex,renderer,scan));

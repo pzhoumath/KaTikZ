@@ -73,10 +73,10 @@ footer{font-size:13px;color:#39595a}a{color:inherit}
               : null;
     if (!pair) return;
     const [open, close] = pair;
-    let i = open.length;
+    let i = open.length, depth = 0;
     for (; i < src.length; i++) {
       if (open === "$" && src[i] === "\n") return;
-      if (src.startsWith(close, i)) {
+      if (depth === 0 && src.startsWith(close, i)) {
         if (open === "$" && (/\s/.test(src[i - 1]) || /\d/.test(src[i + 1])))
           return;
         let end = i + close.length,
@@ -84,12 +84,13 @@ footer{font-size:13px;color:#39595a}a{color:inherit}
         if (!body) return;
         let display = open !== "$" && open !== "\\(";
         let kind =
-          display &&
           (/^\\begin\{(tikzcd|tikzpicture)\}/.exec(body)?.[1] ||
             (/^\\tikz\b/.test(body) ? "tikzpicture" : null));
         return { end, body, display, kind };
       }
       if (src[i] === "\\") i++;
+      else if (open === "$" && src[i] === "{") depth++;
+      else if (open === "$" && src[i] === "}") depth = Math.max(0, depth - 1);
     }
   }
   function block(state, line, last, silent) {
@@ -135,7 +136,8 @@ footer{font-size:13px;color:#39595a}a{color:inherit}
   md.renderer.rules.tikzjs_math = (tokens, i) => {
     const tok = tokens[i],
       { body, display, kind } = tok.meta;
-    if (kind) return diagram(kind, body, tok.map?.[0] ?? 0);
+    if (kind && display) return diagram(kind, body, tok.map?.[0] ?? 0);
+    if (kind) return `<span class="math-diagram" data-tikz-inline="${kind}">${escape(body)}</span>`;
     return (
       '<span class="tikzjs-formula" data-display="' +
       display +
@@ -159,6 +161,7 @@ footer{font-size:13px;color:#39595a}a{color:inherit}
 // Small TikZ subset, implemented with browser geometry and KaTeX.
 (() => {
   const K = window.katex;
+  const diagramErrors = new WeakMap();
   const fail = (x) => {
     throw Error(x);
   };
@@ -462,7 +465,7 @@ footer{font-size:13px;color:#39595a}a{color:inherit}
   }
   let nextClip = 0;
 
-  function draw(code, kind, host) {
+  function draw(code, kind, host, { inline = false } = {}) {
     let s = code
         .trim()
         .replace(/(^|[^\\])%[^\n]*/g, "$1")
@@ -481,11 +484,18 @@ footer{font-size:13px;color:#39595a}a{color:inherit}
       opts = s.slice(1, i);
       s = s.slice(i + 1).trim();
     }
-    const stage = document.createElement("div"),
+    const stage = document.createElement("span"),
       svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     stage.style.cssText =
-      "position:relative;margin:16px auto;line-height:normal;font-size:16px;text-align:left;white-space:nowrap";
+      "display:block;position:relative;margin:16px auto;line-height:normal;font-size:16px;text-align:left;white-space:nowrap";
     host.style.overflowX = "auto";
+    if (inline) {
+      host.style.display = "inline-block";
+      host.style.verticalAlign = "middle";
+      host.style.maxWidth = "100%";
+      stage.style.margin = "0";
+      stage.style.fontSize = "inherit";
+    }
     host.replaceChildren(stage);
     stage.append(svg);
     svg.style.cssText =
@@ -1614,21 +1624,32 @@ footer{font-size:13px;color:#39595a}a{color:inherit}
       }
     }
 
-    const w = right - left + 28,
-      h = bottom - top + 28;
+    const padding = inline ? 4 : 14;
+    const w = right - left + 2 * padding,
+      h = bottom - top + 2 * padding;
     if (!(w > 0 && h > 0 && w < 20000 && h < 20000))
       fail("Invalid diagram size");
     stage.style.width = w + "px";
     stage.style.height = h + "px";
     svg.setAttribute("width", w);
     svg.setAttribute("height", h);
-    svg.setAttribute("viewBox", [left - 14, top - 14, w, h].join(" "));
+    svg.setAttribute("viewBox", [left - padding, top - padding, w, h].join(" "));
     for (const [el, x, y] of labels) {
-      el.style.left = x - left + 14 + "px";
-      el.style.top = y - top + 14 + "px";
+      el.style.left = x - left + padding + "px";
+      el.style.top = y - top + padding + "px";
     }
   }
   function scan(root = document) {
+    for (const el of root.querySelectorAll("span[data-tikz-inline]")) {
+      const kind = el.dataset.tikzInline;
+      delete el.dataset.tikzInline;
+      try {
+        draw(el.textContent, kind, el, { inline: true });
+      } catch (e) {
+        el.textContent = "Diagram: " + e.message;
+        el.style.color = "indianred";
+      }
+    }
     for (const el of root.querySelectorAll("span.tikzjs-formula")) {
       el.classList.remove("tikzjs-formula");
       K.render(el.textContent, el, {
@@ -1645,6 +1666,8 @@ footer{font-size:13px;color:#39595a}a{color:inherit}
         .map((x) => x.replace(/^(language-|lang-)/, ""))
         .find((x) => /^(tikzcd|tikz|tikzpicture|tikz-picture)$/.test(x));
       if (!kind) continue;
+      diagramErrors.get(pre)?.remove();
+      diagramErrors.delete(pre);
       const box = document.createElement("div");
       box.className = "math-diagram";
       if (pre.dataset.line) {
@@ -1658,6 +1681,7 @@ footer{font-size:13px;color:#39595a}a{color:inherit}
       } catch (e) {
         box.textContent = "Diagram: " + e.message;
         box.style.color = "indianred";
+        diagramErrors.set(pre, box);
       }
     }
   }
@@ -1675,17 +1699,19 @@ footer{font-size:13px;color:#39595a}a{color:inherit}
           scan(root);
         },
       };
-  function run() {
-    scan();
-  }
+})();
+
+;
+(() => {
+  const run = () => window.KaTikZ.scan();
   if (document.readyState === "loading")
-    document.addEventListener("DOMContentLoaded", run);
+    document.addEventListener("DOMContentLoaded", run, { once: true });
   else run();
   window.addEventListener("vscode.markdown.updateContent", run);
 })();
 </script>
 <script>
-const sample="## Base change\n\nConsider the Cartesian square\n$$\n\\begin{tikzcd}\nX' \\arrow[r,\"g'\"] \\arrow[d,\"f'\"'] & X \\arrow[d,\"f\"] \\\\\nY' \\arrow[r,\"g\"'] & Y\n\\end{tikzcd}\n$$\nThe base change map is\n\\[\ng^* Rf_* \\mathcal F \\to Rf'_* (g')^* \\mathcal F.\n\\]\n\n## A decorated crossing\n\n\\[\n\\begin{tikzpicture}[thick]\n  \\draw (0,0) to[out=90,in=-90] (1,2);\n  \\draw[blue] (1,0) to[out=90,in=-90]\n    node[pos=.25,fill,circle,inner sep=2pt] {} (0,2);\n  \\node[below] at (0,0) {$i$};\n  \\node[below] at (1,0) {$j$};\n\\end{tikzpicture}\n\\]\n";
+const sample="## Base change\n\nConsider the Cartesian square\n$$\n\\begin{tikzcd}\nX' \\arrow[r,\"g'\"] \\arrow[d,\"f'\"'] & X \\arrow[d,\"f\"] \\\\\nY' \\arrow[r,\"g\"'] & Y\n\\end{tikzcd}\n$$\nThe base change map is\n\\[\ng^* Rf_* \\mathcal F \\to Rf'_* (g')^* \\mathcal F.\n\\]\n\nThe blue arrow $\\tikz{\\draw[blue,->] (0,0) -- (0.5,0);}$ depicts the direction of a map $f:X\\to Y$.\n\n## A decorated crossing\n\n\\[\n\\begin{tikzpicture}[thick]\n  \\draw (0,0) to[out=90,in=-90] (1,2);\n  \\draw[blue] (1,0) to[out=90,in=-90]\n    node[pos=.25,fill,circle,inner sep=2pt] {} (0,2);\n  \\node[below] at (0,0) {$i$};\n  \\node[below] at (1,0) {$j$};\n\\end{tikzpicture}\n\\]\n";
 const el=id=>document.getElementById(id);
 const source=el('source'),output=el('output');
 let timer;

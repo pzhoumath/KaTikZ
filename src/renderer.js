@@ -1,6 +1,7 @@
 // Small TikZ subset, implemented with browser geometry and KaTeX.
 (() => {
   const K = window.katex;
+  const diagramErrors = new WeakMap();
   const fail = (x) => {
     throw Error(x);
   };
@@ -304,7 +305,7 @@
   }
   let nextClip = 0;
 
-  function draw(code, kind, host) {
+  function draw(code, kind, host, { inline = false } = {}) {
     let s = code
         .trim()
         .replace(/(^|[^\\])%[^\n]*/g, "$1")
@@ -323,11 +324,18 @@
       opts = s.slice(1, i);
       s = s.slice(i + 1).trim();
     }
-    const stage = document.createElement("div"),
+    const stage = document.createElement("span"),
       svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     stage.style.cssText =
-      "position:relative;margin:16px auto;line-height:normal;font-size:16px;text-align:left;white-space:nowrap";
+      "display:block;position:relative;margin:16px auto;line-height:normal;font-size:16px;text-align:left;white-space:nowrap";
     host.style.overflowX = "auto";
+    if (inline) {
+      host.style.display = "inline-block";
+      host.style.verticalAlign = "middle";
+      host.style.maxWidth = "100%";
+      stage.style.margin = "0";
+      stage.style.fontSize = "inherit";
+    }
     host.replaceChildren(stage);
     stage.append(svg);
     svg.style.cssText =
@@ -1456,21 +1464,32 @@
       }
     }
 
-    const w = right - left + 28,
-      h = bottom - top + 28;
+    const padding = inline ? 4 : 14;
+    const w = right - left + 2 * padding,
+      h = bottom - top + 2 * padding;
     if (!(w > 0 && h > 0 && w < 20000 && h < 20000))
       fail("Invalid diagram size");
     stage.style.width = w + "px";
     stage.style.height = h + "px";
     svg.setAttribute("width", w);
     svg.setAttribute("height", h);
-    svg.setAttribute("viewBox", [left - 14, top - 14, w, h].join(" "));
+    svg.setAttribute("viewBox", [left - padding, top - padding, w, h].join(" "));
     for (const [el, x, y] of labels) {
-      el.style.left = x - left + 14 + "px";
-      el.style.top = y - top + 14 + "px";
+      el.style.left = x - left + padding + "px";
+      el.style.top = y - top + padding + "px";
     }
   }
   function scan(root = document) {
+    for (const el of root.querySelectorAll("span[data-tikz-inline]")) {
+      const kind = el.dataset.tikzInline;
+      delete el.dataset.tikzInline;
+      try {
+        draw(el.textContent, kind, el, { inline: true });
+      } catch (e) {
+        el.textContent = "Diagram: " + e.message;
+        el.style.color = "indianred";
+      }
+    }
     for (const el of root.querySelectorAll("span.tikzjs-formula")) {
       el.classList.remove("tikzjs-formula");
       K.render(el.textContent, el, {
@@ -1487,6 +1506,8 @@
         .map((x) => x.replace(/^(language-|lang-)/, ""))
         .find((x) => /^(tikzcd|tikz|tikzpicture|tikz-picture)$/.test(x));
       if (!kind) continue;
+      diagramErrors.get(pre)?.remove();
+      diagramErrors.delete(pre);
       const box = document.createElement("div");
       box.className = "math-diagram";
       if (pre.dataset.line) {
@@ -1500,6 +1521,7 @@
       } catch (e) {
         box.textContent = "Diagram: " + e.message;
         box.style.color = "indianred";
+        diagramErrors.set(pre, box);
       }
     }
   }
@@ -1517,11 +1539,4 @@
           scan(root);
         },
       };
-  function run() {
-    scan();
-  }
-  if (document.readyState === "loading")
-    document.addEventListener("DOMContentLoaded", run);
-  else run();
-  window.addEventListener("vscode.markdown.updateContent", run);
 })();

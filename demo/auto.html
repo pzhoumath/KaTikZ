@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KaTikZ auto-render example</title>
+  <script defer src="../dist/katikz-auto.js"></script>
+</head>
+<body>
+  <main>
+    <h1>KaTikZ auto-render example</h1>
+    <p>Consider the morphism $f:X\to Y$.</p>
+    <p>A solid arrow $\tikz{\draw[blue,->] (0,0) -- (0.5,0);}$ and a dashed arrow
+      \(\tikz{\draw[dashed,->] (0,0) -- (0.5,0);}\) can sit in the same sentence.</p>
+    $$
+    \begin{tikzcd}
+      X \arrow[r,"f"] &amp; Y
+    \end{tikzcd}
+    $$
+
+    \[
+    \begin{tikzpicture}
+      \draw[blue,->] (0,0) -- (2,0);
+      \node[above] at (1,0) {$x$};
+    \end{tikzpicture}
+    \]
+
+    <p>The identity satisfies \(f\circ\mathrm{id}_X=f\).</p>
+    \[ (g\circ f)(x) = g(f(x)) \]
+  </main>
+</body>
+</html>

@@ -2,6 +2,21 @@
 
 Write commutative diagrams and drawings alongside formulas in Markdown. KaTikZ renders a subset of `tikzcd` and `tikzpicture` in the browser using SVG for geometry and KaTeX for math.
 
+## Add KaTikZ to a page that uses KaTeX
+
+**Add one line inside your HTML `<head>`, before your existing KaTeX scripts.**
+
+```html
+<head>
+  <script defer src="https://pzhoumath.github.io/KaTikZ/dist/katikz-auto.js"></script>
+  <!-- Your existing KaTeX scripts go here. -->
+</head>
+```
+
+KaTikZ picks up TikZ diagrams before KaTeX auto-render runs. Keep your existing KaTeX setup for ordinary math. On a page without KaTeX, the same line supplies KaTeX and its fonts. See [the complete HTML example](demo/auto.html).
+
+## Try the Markdown playground
+
 **[Download the offline playground](https://github.com/pzhoumath/KaTikZ/raw/refs/heads/main/index.html)** · [Example Markdown](demo/example.md) · [Browser script](dist/katikz.js)
 
 Open the downloaded `index.html` in a browser. Change `pos=.25` to `pos=.75` and watch the dot travel up the blue strand. You can also open a local Markdown file, edit it, and save a copy. The playground includes the scripts and fonts and processes your notes locally.
@@ -19,13 +34,25 @@ Y' \arrow[r,"g"'] & Y
 $$
 ```
 
-Each diagram gets its own display. You can also use `\[ ... \]`, a bare environment, or a fenced code block tagged `tikzcd` or `tikzpicture`. Inside a tagged fence, the environment wrapper is optional. For inline math use `$...$` or `\(...\)`.
+For a display diagram, use `$$...$$`, `\[...\]`, a bare environment, or a fenced code block tagged `tikzcd` or `tikzpicture`. Inside a tagged fence, the environment wrapper is optional. For inline math use `$...$` or `\(...\)`.
 
-## Use it on a website
+Use the same inline delimiters for small diagrams in a sentence.
 
-For a standalone playground, serve `index.html` as a static page. For GitHub Pages you can copy it into your site's publishing directory as `playground.html`.
+```markdown
+A solid arrow $\tikz{\draw[blue,->] (0,0) -- (0.5,0);}$ points to the right.
+```
 
-For an existing site, load KaTeX's CSS and JavaScript, markdown-it, and [dist/katikz.js](dist/katikz.js) in that order. This example uses the local dependencies installed by `npm ci` and runs from the project root.
+## HTML auto-render
+
+The auto-render script recognizes the same display and inline delimiters as the Markdown playground. It also recognizes bare `tikzcd` and `tikzpicture` environments and fenced diagrams emitted as `<pre><code class="language-tikzcd">` or the equivalent `tikzpicture` class.
+
+For Markdown-generated pages, the HTML must preserve the TeX text and its delimiters as page text. If your Markdown generator consumes them, use a fenced `tikzcd` or `tikzpicture` block and check that the generated HTML keeps the language class.
+
+For content inserted after page load, call `KaTikZ.autoRender(container)` to scan that element. It returns a promise that resolves after the diagrams are rendered.
+
+### Render a Markdown string
+
+To render a Markdown string yourself, load KaTeX's CSS and JavaScript, markdown-it, and [dist/katikz.js](dist/katikz.js) in that order. This example uses the local dependencies installed by `npm ci` and runs from the project root.
 
 ```html
 <link rel="stylesheet" href="node_modules/katex/dist/katex.min.css">
@@ -46,7 +73,7 @@ $$
 </script>
 ```
 
-**Jekyll** users can keep the existing Markdown pipeline for fenced diagrams. Load KaTeX CSS, KaTeX JS and `katikz.js` in the layout. On page load KaTikZ scans blocks such as `<pre><code class="language-tikzcd">`. Check that your syntax highlighter preserves the language class on the code or pre element. For dollar or bracket displays, pass the original Markdown to `renderMarkdown` before another parser consumes backslashes or math delimiters. GitHub's own README viewer shows the screenshot above and does not run this script.
+For a standalone playground, serve `index.html` as a static page. For GitHub Pages you can copy it into your site's publishing directory as `playground.html`.
 
 ## How it works
 
@@ -66,7 +93,7 @@ npm test
 npm run build
 ```
 
-Edit the source in `src/`, the [playground template](demo/template.html) or the [example](demo/example.md). The build regenerates `dist/katikz.js`, `index.html` and the extension staging directory.
+Edit the source in `src/`, the [playground template](demo/template.html) or the [example](demo/example.md). The build regenerates `dist/katikz-auto.js`, `dist/katikz.js`, `index.html` and the extension staging directory.
 
 ### VS Code Markdown preview
 

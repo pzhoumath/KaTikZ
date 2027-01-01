@@ -19,10 +19,10 @@
               : null;
     if (!pair) return;
     const [open, close] = pair;
-    let i = open.length;
+    let i = open.length, depth = 0;
     for (; i < src.length; i++) {
       if (open === "$" && src[i] === "\n") return;
-      if (src.startsWith(close, i)) {
+      if (depth === 0 && src.startsWith(close, i)) {
         if (open === "$" && (/\s/.test(src[i - 1]) || /\d/.test(src[i + 1])))
           return;
         let end = i + close.length,
@@ -30,12 +30,13 @@
         if (!body) return;
         let display = open !== "$" && open !== "\\(";
         let kind =
-          display &&
           (/^\\begin\{(tikzcd|tikzpicture)\}/.exec(body)?.[1] ||
             (/^\\tikz\b/.test(body) ? "tikzpicture" : null));
         return { end, body, display, kind };
       }
       if (src[i] === "\\") i++;
+      else if (open === "$" && src[i] === "{") depth++;
+      else if (open === "$" && src[i] === "}") depth = Math.max(0, depth - 1);
     }
   }
   function block(state, line, last, silent) {
@@ -81,7 +82,8 @@
   md.renderer.rules.tikzjs_math = (tokens, i) => {
     const tok = tokens[i],
       { body, display, kind } = tok.meta;
-    if (kind) return diagram(kind, body, tok.map?.[0] ?? 0);
+    if (kind && display) return diagram(kind, body, tok.map?.[0] ?? 0);
+    if (kind) return `<span class="math-diagram" data-tikz-inline="${kind}">${escape(body)}</span>`;
     return (
       '<span class="tikzjs-formula" data-display="' +
       display +
