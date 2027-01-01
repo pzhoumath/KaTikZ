@@ -3,34 +3,82 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <style>
-    body { margin: 2em; color: #163239; font: 18px/1.5 Georgia, serif; }
-    h1 { font-size: 1.6em; font-weight: normal; }
-  </style>
-  <title>KaTikZ auto-render example</title>
+  <title>Reading the arrows</title>
   <script defer src="../dist/katikz.js"></script>
+  <style>
+    body { margin: 5%; color: #163239; font: 17px/1.5 Georgia, serif; }
+    h1, h2 { font-weight: normal; margin: 0; }
+    h2 { color: #126861; font-size: 1.2em; }
+    p { margin: .35em 0; }
+    section { border-top: 1px solid #dce5e2; padding-top: 1em; }
+    main { display: grid; gap: 1em; margin-top: 1em; }
+    @media (min-width: 510px) {
+      main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .wide { grid-column: 1 / -1; }
+    }
+  </style>
 </head>
 <body>
+  <h1>Reading the arrows</h1>
   <main>
-    <h1>Maps of the real line</h1>
-    <p>$\gdef\RR{\mathbb{R}}$ Consider the morphism $f:\RR\to\RR$.</p>
-    <p>A solid arrow $\tikz{\draw[blue,->] (0,0) -- (0.5,0);}$ and a dashed arrow
-      \(\tikz{\draw[dashed,->] (0,0) -- (0.5,0);}\) can sit in the same sentence.</p>
-    $$
-    \begin{tikzcd}
-      \RR \arrow[r,"f"] &amp; \RR
-    \end{tikzcd}
-    $$
+    <section class="wide">
+      <h2>Base change</h2>
+      <p>Both routes from $X'$ to $Y$ agree: $f\circ g'=g\circ f'$.</p>
+      $$
+      \begin{tikzcd}[column sep=huge]
+        X' \arrow[r,"g'",teal] \arrow[d,"f'"',purple]
+          &amp; X \arrow[d,"f",teal] \\
+        Y' \arrow[r,"g"',purple] &amp; Y
+      \end{tikzcd}
+      $$
+    </section>
 
-    \[
-    \begin{tikzpicture}
-      \draw[blue,->] (0,0) -- (2,0);
-      \node[above] at (1,0) {$x$};
-    \end{tikzpicture}
-    \]
+    <section>
+      <h2>Adjunction</h2>
+      <p>$F$ is left adjoint to $G$.</p>
+      $$
+      \begin{tikzcd}[column sep=large]
+        \mathcal A \arrow[r,bend left=35,"F",teal]
+          &amp; \mathcal B \arrow[l,bend left=35,"G",purple]
+      \end{tikzcd}
+      $$
+    </section>
 
-    <p>The identity satisfies \(f\circ\mathrm{id}_\RR=f\).</p>
-    \[ (g\circ f)(x) = g(f(x)) \]
+    <section>
+      <h2>Exact triangle</h2>
+      <p>The last map has degree $+1$.</p>
+      \[
+      \begin{tikzcd}[column sep=small]
+        L \arrow[rr,"\eta"] &amp; &amp; \cap\cup L \arrow[ld,"+1",purple] \\
+        &amp; \mu L \arrow[lu,"s",teal] &amp;
+      \end{tikzcd}
+      \]
+    </section>
+
+    <section class="wide">
+      <h2>From a submodule to a quotient</h2>
+      <p>The kernel of $\pi$ is the image of $i$.</p>
+      $$
+      \begin{tikzcd}
+        K \arrow[r,hook,"i",teal] &amp; M \arrow[r,two heads,"\pi",purple] &amp; M/K
+      \end{tikzcd}
+      $$
+    </section>
+
+    <section class="wide">
+      <h2>Vanishing paths</h2>
+      <p>Two paths lead from $b$ to the critical values $p_1$ and $p_2$.</p>
+      \[
+      \begin{tikzpicture}
+        \draw[->,gray] (-2.5,0) -- (2.5,0);
+        \draw[teal,thick,->] (0,1.5) to[bend right=25] (-1.8,0);
+        \draw[purple,thick,->] (0,1.5) to[bend left=25] (1.8,0);
+        \fill (0,1.5) circle (2pt) node[above] {$b$};
+        \fill (-1.8,0) circle (2pt) node[below] {$p_1$};
+        \fill (1.8,0) circle (2pt) node[below] {$p_2$};
+      \end{tikzpicture}
+      \]
+    </section>
   </main>
 </body>
 </html>
