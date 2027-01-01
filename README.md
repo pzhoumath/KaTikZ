@@ -80,3 +80,7 @@ npx @vscode/vsce package --no-dependencies --allow-missing-repository
 In VS Code, run **Extensions: Install from VSIX…**, select the resulting file, open `demo/example.md` and run **Markdown: Open Preview to the Side**.
 
 The standalone playground includes third-party notices for KaTeX and markdown-it.
+
+## Acknowledgment
+
+KaTikZ is named in homage to [KaTeX](https://katex.org/) and [Khan Academy](https://www.khanacademy.org/), whose commitment to making mathematics freely accessible inspires this project.
