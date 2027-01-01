@@ -1,6 +1,5 @@
 (() => {
   const api = window.KaTikZ;
-  const katex = window.katex;
   const existingFonts = new Set(document.fonts);
   const style = document.createElement("style");
   if (document.currentScript?.nonce) style.nonce = document.currentScript.nonce;
@@ -50,7 +49,7 @@
       openings.lastIndex = end;
       const body = (environment ? text.slice(start, end) : text.slice(bodyStart, bodyEnd)).trim();
       const display = open !== "$" && open !== "\\(";
-      const replacement = body && transform(body, display);
+      const replacement = body && transform(body, display, text.slice(start, end));
       if (!replacement) continue;
       fragment.append(text.slice(last, start), replacement);
       last = end;
@@ -83,36 +82,27 @@
       if (!kind) return;
       const box = document.createElement("span");
       box.className = "math-diagram";
+      box.dataset.tikzDiagram = kind;
+      box.dataset.display = String(display);
       if (display) box.style.display = "block";
-      diagrams.push({ body, kind, box, inline: !display });
+      diagrams.push({ body, box });
       return box;
     });
     return diagrams;
   }
 
   async function renderPage(root, diagrams) {
-    const macros = {};
-    scanText(root, (body, displayMode) => {
-      const span = document.createElement("span");
-      span.className = "katikz-auto-math";
-      try {
-        katex.render(body, span, { displayMode, macros, trust: false, maxSize: 20, maxExpand: 500 });
-        return span;
-      } catch (error) {
-        if (!(error instanceof katex.ParseError)) throw error;
-      }
-    });
-
     // Diagram geometry depends on the measured widths of KaTeX labels.
     await Promise.allSettled(fonts.map((font) => font.load()));
-    for (const { body, kind, box, inline } of diagrams) {
-      try {
-        api.render(body, kind, box, { inline });
-      } catch (error) {
-        box.textContent = "Diagram: " + error.message;
-        box.style.color = "indianred";
-      }
-    }
+    scanText(root, (body, display, source) => {
+      const span = document.createElement("span");
+      span.className = "tikzjs-formula katikz-auto-math";
+      span.dataset.display = String(display);
+      span.dataset.katikzSource = source;
+      span.textContent = body;
+      return span;
+    });
+    for (const { body, box } of diagrams) box.textContent = body;
     api.scan(root);
   }
 

@@ -26,7 +26,7 @@ for (const [start, end] of [['$', '$'], ['\\(', '\\)']]) {
   test('preserve inline TikZ and its math label in '+start,()=>{
     const picture = String.raw`\tikz{\node at (0,0) {$x_1$};}`;
     const html = md.render('Before '+start+picture+end+' after.');
-    assert.equal(html, '<p>Before <span class="math-diagram" data-tikz-inline="tikzpicture">'+md.utils.escapeHtml(picture)+'</span> after.</p>\n');
+    assert.equal(html, '<p>Before <span class="math-diagram" data-tikz-diagram="tikzpicture" data-display="false">'+md.utils.escapeHtml(picture)+'</span> after.</p>\n');
   });
 }
 test('literal code examples are unchanged',()=>{

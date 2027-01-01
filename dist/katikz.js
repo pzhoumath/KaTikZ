@@ -83,7 +83,7 @@
     const tok = tokens[i],
       { body, display, kind } = tok.meta;
     if (kind && display) return diagram(kind, body, tok.map?.[0] ?? 0);
-    if (kind) return `<span class="math-diagram" data-tikz-inline="${kind}">${escape(body)}</span>`;
+    if (kind) return `<span class="math-diagram" data-tikz-diagram="${kind}" data-display="false">${escape(body)}</span>`;
     return (
       '<span class="tikzjs-formula" data-display="' +
       display +
@@ -106,7 +106,7 @@
 ;
 // Small TikZ subset, implemented with browser geometry and KaTeX.
 (() => {
-  const K = window.katex;
+  const initialKaTeX = window.katex;
   const diagramErrors = new WeakMap();
   const fail = (x) => {
     throw Error(x);
@@ -411,7 +411,9 @@
   }
   let nextClip = 0;
 
-  function draw(code, kind, host, { inline = false } = {}) {
+  function draw(code, kind, host, { inline = false, pageMacros } = {}) {
+    const katex = window.katex || initialKaTeX;
+    const labelMacros = { ...macros, ...pageMacros };
     let s = code
         .trim()
         .replace(/(^|[^\\])%[^\n]*/g, "$1")
@@ -473,8 +475,8 @@
         .replace(/\\frak\s*\{/g, "\\mathfrak{")
         .replace(/\\\(|\\\)/g, "")
         .replace(/#(\d)/g, "\\#$1");
-      K.render(tex.replace(/^\$|\$$/g, ""), el, {
-        macros: { ...macros },
+      katex.render(tex.replace(/^\$|\$$/g, ""), el, {
+        macros: labelMacros,
         trust: false,
         maxSize: 20,
         maxExpand: 500,
@@ -1585,30 +1587,48 @@
       el.style.top = y - top + padding + "px";
     }
   }
+  function renderDiagram(code, kind, box, options) {
+    try {
+      draw(code, kind, box, options);
+      return true;
+    } catch (error) {
+      box.textContent = "Diagram: " + error.message;
+      box.style.color = "indianred";
+      return false;
+    }
+  }
   function scan(root = document) {
-    for (const el of root.querySelectorAll("span[data-tikz-inline]")) {
-      const kind = el.dataset.tikzInline;
-      delete el.dataset.tikzInline;
-      try {
-        draw(el.textContent, kind, el, { inline: true });
-      } catch (e) {
-        el.textContent = "Diagram: " + e.message;
-        el.style.color = "indianred";
+    const katex = window.katex || initialKaTeX;
+    const pageMacros = {};
+    const elements = root.querySelectorAll("span[data-tikz-diagram], span.tikzjs-formula, pre > code");
+    for (const el of elements) {
+      if (el.dataset.tikzDiagram) {
+        const kind = el.dataset.tikzDiagram;
+        delete el.dataset.tikzDiagram;
+        renderDiagram(el.textContent, kind, el, { inline: el.dataset.display === "false", pageMacros });
+        continue;
       }
-    }
-    for (const el of root.querySelectorAll("span.tikzjs-formula")) {
-      el.classList.remove("tikzjs-formula");
-      K.render(el.textContent, el, {
-        displayMode: el.dataset.display === "true",
-        throwOnError: false,
-        trust: false,
-        maxSize: 20,
-        maxExpand: 500,
-      });
-    }
-    for (const code of root.querySelectorAll("pre > code")) {
-      const pre = code.parentElement;
-      const kind = [...code.classList, ...pre.classList]
+      if (el.classList.contains("tikzjs-formula")) {
+        const source = el.dataset.katikzSource;
+        delete el.dataset.katikzSource;
+        el.classList.remove("tikzjs-formula");
+        try {
+          katex.render(el.textContent, el, {
+            displayMode: el.dataset.display === "true",
+            throwOnError: source !== undefined,
+            trust: false,
+            maxSize: 20,
+            maxExpand: 500,
+            macros: pageMacros,
+          });
+        } catch (error) {
+          if (source === undefined || !(error instanceof katex.ParseError)) throw error;
+          el.replaceWith(document.createTextNode(source));
+        }
+        continue;
+      }
+      const pre = el.parentElement;
+      const kind = [...el.classList, ...pre.classList]
         .map((x) => x.replace(/^(language-|lang-)/, ""))
         .find((x) => /^(tikzcd|tikz|tikzpicture|tikz-picture)$/.test(x));
       if (!kind) continue;
@@ -1621,14 +1641,8 @@
         box.dataset.line = pre.dataset.line;
       }
       pre.before(box);
-      try {
-        draw(code.textContent, kind, box);
-        pre.remove();
-      } catch (e) {
-        box.textContent = "Diagram: " + e.message;
-        box.style.color = "indianred";
-        diagramErrors.set(pre, box);
-      }
+      if (renderDiagram(el.textContent, kind, box, { pageMacros })) pre.remove();
+      else diagramErrors.set(pre, box);
     }
   }
   window.KaTikZ =

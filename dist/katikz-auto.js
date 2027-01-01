@@ -27,7 +27,7 @@ if (!window.katex) {
 ;
 // Small TikZ subset, implemented with browser geometry and KaTeX.
 (() => {
-  const K = window.katex;
+  const initialKaTeX = window.katex;
   const diagramErrors = new WeakMap();
   const fail = (x) => {
     throw Error(x);
@@ -332,7 +332,9 @@ if (!window.katex) {
   }
   let nextClip = 0;
 
-  function draw(code, kind, host, { inline = false } = {}) {
+  function draw(code, kind, host, { inline = false, pageMacros } = {}) {
+    const katex = window.katex || initialKaTeX;
+    const labelMacros = { ...macros, ...pageMacros };
     let s = code
         .trim()
         .replace(/(^|[^\\])%[^\n]*/g, "$1")
@@ -394,8 +396,8 @@ if (!window.katex) {
         .replace(/\\frak\s*\{/g, "\\mathfrak{")
         .replace(/\\\(|\\\)/g, "")
         .replace(/#(\d)/g, "\\#$1");
-      K.render(tex.replace(/^\$|\$$/g, ""), el, {
-        macros: { ...macros },
+      katex.render(tex.replace(/^\$|\$$/g, ""), el, {
+        macros: labelMacros,
         trust: false,
         maxSize: 20,
         maxExpand: 500,
@@ -1506,30 +1508,48 @@ if (!window.katex) {
       el.style.top = y - top + padding + "px";
     }
   }
+  function renderDiagram(code, kind, box, options) {
+    try {
+      draw(code, kind, box, options);
+      return true;
+    } catch (error) {
+      box.textContent = "Diagram: " + error.message;
+      box.style.color = "indianred";
+      return false;
+    }
+  }
   function scan(root = document) {
-    for (const el of root.querySelectorAll("span[data-tikz-inline]")) {
-      const kind = el.dataset.tikzInline;
-      delete el.dataset.tikzInline;
-      try {
-        draw(el.textContent, kind, el, { inline: true });
-      } catch (e) {
-        el.textContent = "Diagram: " + e.message;
-        el.style.color = "indianred";
+    const katex = window.katex || initialKaTeX;
+    const pageMacros = {};
+    const elements = root.querySelectorAll("span[data-tikz-diagram], span.tikzjs-formula, pre > code");
+    for (const el of elements) {
+      if (el.dataset.tikzDiagram) {
+        const kind = el.dataset.tikzDiagram;
+        delete el.dataset.tikzDiagram;
+        renderDiagram(el.textContent, kind, el, { inline: el.dataset.display === "false", pageMacros });
+        continue;
       }
-    }
-    for (const el of root.querySelectorAll("span.tikzjs-formula")) {
-      el.classList.remove("tikzjs-formula");
-      K.render(el.textContent, el, {
-        displayMode: el.dataset.display === "true",
-        throwOnError: false,
-        trust: false,
-        maxSize: 20,
-        maxExpand: 500,
-      });
-    }
-    for (const code of root.querySelectorAll("pre > code")) {
-      const pre = code.parentElement;
-      const kind = [...code.classList, ...pre.classList]
+      if (el.classList.contains("tikzjs-formula")) {
+        const source = el.dataset.katikzSource;
+        delete el.dataset.katikzSource;
+        el.classList.remove("tikzjs-formula");
+        try {
+          katex.render(el.textContent, el, {
+            displayMode: el.dataset.display === "true",
+            throwOnError: source !== undefined,
+            trust: false,
+            maxSize: 20,
+            maxExpand: 500,
+            macros: pageMacros,
+          });
+        } catch (error) {
+          if (source === undefined || !(error instanceof katex.ParseError)) throw error;
+          el.replaceWith(document.createTextNode(source));
+        }
+        continue;
+      }
+      const pre = el.parentElement;
+      const kind = [...el.classList, ...pre.classList]
         .map((x) => x.replace(/^(language-|lang-)/, ""))
         .find((x) => /^(tikzcd|tikz|tikzpicture|tikz-picture)$/.test(x));
       if (!kind) continue;
@@ -1542,14 +1562,8 @@ if (!window.katex) {
         box.dataset.line = pre.dataset.line;
       }
       pre.before(box);
-      try {
-        draw(code.textContent, kind, box);
-        pre.remove();
-      } catch (e) {
-        box.textContent = "Diagram: " + e.message;
-        box.style.color = "indianred";
-        diagramErrors.set(pre, box);
-      }
+      if (renderDiagram(el.textContent, kind, box, { pageMacros })) pre.remove();
+      else diagramErrors.set(pre, box);
     }
   }
   window.KaTikZ =
@@ -1571,7 +1585,6 @@ if (!window.katex) {
 ;
 (() => {
   const api = window.KaTikZ;
-  const katex = window.katex;
   const existingFonts = new Set(document.fonts);
   const style = document.createElement("style");
   if (document.currentScript?.nonce) style.nonce = document.currentScript.nonce;
@@ -1621,7 +1634,7 @@ if (!window.katex) {
       openings.lastIndex = end;
       const body = (environment ? text.slice(start, end) : text.slice(bodyStart, bodyEnd)).trim();
       const display = open !== "$" && open !== "\\(";
-      const replacement = body && transform(body, display);
+      const replacement = body && transform(body, display, text.slice(start, end));
       if (!replacement) continue;
       fragment.append(text.slice(last, start), replacement);
       last = end;
@@ -1654,36 +1667,27 @@ if (!window.katex) {
       if (!kind) return;
       const box = document.createElement("span");
       box.className = "math-diagram";
+      box.dataset.tikzDiagram = kind;
+      box.dataset.display = String(display);
       if (display) box.style.display = "block";
-      diagrams.push({ body, kind, box, inline: !display });
+      diagrams.push({ body, box });
       return box;
     });
     return diagrams;
   }
 
   async function renderPage(root, diagrams) {
-    const macros = {};
-    scanText(root, (body, displayMode) => {
-      const span = document.createElement("span");
-      span.className = "katikz-auto-math";
-      try {
-        katex.render(body, span, { displayMode, macros, trust: false, maxSize: 20, maxExpand: 500 });
-        return span;
-      } catch (error) {
-        if (!(error instanceof katex.ParseError)) throw error;
-      }
-    });
-
     // Diagram geometry depends on the measured widths of KaTeX labels.
     await Promise.allSettled(fonts.map((font) => font.load()));
-    for (const { body, kind, box, inline } of diagrams) {
-      try {
-        api.render(body, kind, box, { inline });
-      } catch (error) {
-        box.textContent = "Diagram: " + error.message;
-        box.style.color = "indianred";
-      }
-    }
+    scanText(root, (body, display, source) => {
+      const span = document.createElement("span");
+      span.className = "tikzjs-formula katikz-auto-math";
+      span.dataset.display = String(display);
+      span.dataset.katikzSource = source;
+      span.textContent = body;
+      return span;
+    });
+    for (const { body, box } of diagrams) box.textContent = body;
     api.scan(root);
   }
 

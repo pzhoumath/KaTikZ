@@ -83,7 +83,7 @@
     const tok = tokens[i],
       { body, display, kind } = tok.meta;
     if (kind && display) return diagram(kind, body, tok.map?.[0] ?? 0);
-    if (kind) return `<span class="math-diagram" data-tikz-inline="${kind}">${escape(body)}</span>`;
+    if (kind) return `<span class="math-diagram" data-tikz-diagram="${kind}" data-display="false">${escape(body)}</span>`;
     return (
       '<span class="tikzjs-formula" data-display="' +
       display +
