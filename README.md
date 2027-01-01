@@ -27,13 +27,17 @@ If your site already runs KaTeX auto-render, put KaTikZ first so it can pick up 
 
 Add the same script line to the `<head>` of your shared Jekyll layout. If your theme has a custom head include, you can put the line there instead. For example, Cayman uses [`_includes/head-custom.html`](https://github.com/pages-themes/cayman/blob/v0.2.0/_layouts/default.html).
 
-In a Markdown page that uses the layout, write a fenced `tikzcd` block. The script renders the diagram in the browser after Jekyll builds the page.
+Put `$$` on its own lines, with blank lines separating the display from surrounding Markdown. Jekyll's default Kramdown parser preserves the diagram as display math, and KaTikZ renders it in the browser.
 
-````markdown
-```tikzcd
+```markdown
+$$
+\begin{tikzcd}
 A \arrow[r,"f"] & B
+\end{tikzcd}
+$$
 ```
-````
+
+Kramdown treats the backslashes in `\[` and `\]` as Markdown escapes in ordinary text. Use `$$...$$` in Markdown, or put `\[...\]` inside a raw HTML block. A fenced `tikzcd` block also works, including on sites that use another Markdown parser.
 
 ## 2. Render Markdown in VS Code
 
