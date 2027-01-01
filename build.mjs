@@ -12,8 +12,8 @@ const renderer=read('src/renderer.js');
 const scan=read('src/scan.js');
 const js=join(read('src/markdown.js'),renderer,scan);
 mkdirSync('dist',{recursive:true});
-write('dist/katikz.js',js);
-write('dist/katikz-auto.js',join(
+write('dist/katikz-md.js',js);
+write('dist/katikz.js',join(
   '/*! Bundled KaTeX\n'+read('node_modules/katex/LICENSE')+'*/\n'+
     'if (!window.katex) {\n'+katex+'\n}',
   renderer,
