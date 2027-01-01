@@ -3,12 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { margin: 2em; color: #163239; font: 18px/1.5 Georgia, serif; }
+    h1 { font-size: 1.6em; font-weight: normal; }
+  </style>
   <title>KaTikZ auto-render example</title>
   <script defer src="../dist/katikz.js"></script>
 </head>
 <body>
   <main>
-    <h1>KaTikZ auto-render example</h1>
+    <h1>Maps of the real line</h1>
     <p>$\gdef\RR{\mathbb{R}}$ Consider the morphism $f:\RR\to\RR$.</p>
     <p>A solid arrow $\tikz{\draw[blue,->] (0,0) -- (0.5,0);}$ and a dashed arrow
       \(\tikz{\draw[dashed,->] (0,0) -- (0.5,0);}\) can sit in the same sentence.</p>
@@ -25,7 +29,7 @@
     \end{tikzpicture}
     \]
 
-    <p>The identity satisfies \(f\circ\mathrm{id}_X=f\).</p>
+    <p>The identity satisfies \(f\circ\mathrm{id}_\RR=f\).</p>
     \[ (g\circ f)(x) = g(f(x)) \]
   </main>
 </body>

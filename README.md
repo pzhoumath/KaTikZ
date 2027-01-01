@@ -2,6 +2,10 @@
 
 Render LaTeX math with KaTeX and draw a subset of `tikzcd` and `tikzpicture` on websites and in VS Code Markdown previews.
 
+**[HTML playground](https://pzhoumath.github.io/KaTikZ/)** · **[Markdown playground](https://pzhoumath.github.io/KaTikZ/md.html)**
+
+Edit the source on the left and see the result on the right. In the Markdown playground, choose **Open .md** to preview a local file with math and diagrams.
+
 ## 1. Add KaTikZ to a website
 
 **Add this one line to your HTML `<head>`.** It includes KaTeX, its stylesheet, and its fonts.
@@ -21,7 +25,7 @@ $$
 $$
 ```
 
-If your site already runs KaTeX auto-render, put KaTikZ first so it can pick up the diagrams. [Try the live HTML example](https://pzhoumath.github.io/KaTikZ/demo/auto.html).
+If your site already runs KaTeX auto-render, put KaTikZ first so it can pick up the diagrams.
 
 ### Jekyll on GitHub Pages
 
@@ -50,7 +54,7 @@ The preview supports the same inline and display delimiters, KaTeX macros, and f
 <details>
 <summary>Build from source</summary>
 
-With Node.js 20 or newer, run `npm ci`, `npm test`, and `npm run build`. The build generates the browser bundle, the offline playground, and the staged extension in `dist/vscode`. Package that directory with `npx @vscode/vsce package --no-dependencies`.
+With Node.js 20 or newer, run `npm ci`, `npm test`, and `npm run build`. The build generates the browser bundle, both playgrounds, and the staged extension in `dist/vscode`. Package that directory with `npx @vscode/vsce package --no-dependencies`.
 
 For apps that pass Markdown strings directly to `KaTikZ.renderMarkdown`, `dist/katikz-md.js` is the Markdown adapter. Load KaTeX and markdown-it before it.
 

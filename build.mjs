@@ -19,10 +19,24 @@ write('dist/katikz.js',join(
   renderer,
   read('src/auto.js').replace('/*KATEX_CSS*/ ""',()=>JSON.stringify(css))
 ));
-write('index.html',read('demo/template.html')
+const template = read('demo/template.html');
+const htmlExample = read('demo/auto.html').replace('../dist/katikz.js', 'https://pzhoumath.github.io/KaTikZ/dist/katikz.js');
+const sample = text => JSON.stringify(text).replaceAll('<','\\u003c');
+write('index.html', template
+  .replaceAll('/*MODE*/', 'HTML')
+  .replaceAll('/*EXT*/', 'html')
+  .replace('/*ACCEPT*/', '.html,.htm')
+  .replace('<!--OUTPUT-->', '<iframe id="output" title="Rendered webpage" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>')
+  .replace('/*EXAMPLE*/', () => sample(htmlExample))
+  .replace(/<details>[\s\S]*?<\/details>/, ''));
+write('md.html',template
+  .replaceAll('/*MODE*/', 'Markdown')
+  .replaceAll('/*EXT*/', 'md')
+  .replace('/*ACCEPT*/', '.md,.markdown,.txt')
+  .replace('<!--OUTPUT-->', '<article id="output"></article>')
   .replace('/*FONTS*/',()=>css)
   .replace('/*LIBRARIES*/',()=>join(md,katex,js).replace(/<\/script/gi,'<\\/script'))
-  .replace('/*EXAMPLE*/',()=>JSON.stringify(read('demo/example.md')).replaceAll('<','\\u003c'))
+  .replace('/*EXAMPLE*/',()=>sample(read('demo/example.md')))
   .replace('/*NOTICES*/',()=>notices.replaceAll('&','&amp;').replaceAll('<','&lt;')));
 cpSync('vscode','dist/vscode',{recursive:true});
 cpSync('src/markdown.js','dist/vscode/markdown.js');
