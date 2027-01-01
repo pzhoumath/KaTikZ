@@ -61,3 +61,5 @@ For apps that pass Markdown strings directly to `KaTikZ.renderMarkdown`, `dist/k
 </details>
 
 KaTikZ is named in homage to [KaTeX](https://katex.org/) and [Khan Academy](https://www.khanacademy.org/).
+
+[Third-party licenses for KaTeX and markdown-it](THIRD-PARTY-NOTICES.txt)

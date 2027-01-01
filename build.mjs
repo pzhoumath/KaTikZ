@@ -7,6 +7,7 @@ const katex=read(k+'katex.min.js');
 const css=read(k+'katex.min.css').replace(/src:url\((fonts\/[^)]+\.woff2)\)[^}]+/g,
   (_,p)=>'src:url(data:font/woff2;base64,'+readFileSync(k+p).toString('base64')+') format("woff2")');
 const notices=['katex','markdown-it'].map(name=>name+'\n'+read('node_modules/'+name+'/LICENSE')).join('\n');
+write('THIRD-PARTY-NOTICES.txt', notices.trimEnd()+'\n');
 const join=(...parts)=>parts.join('\n;\n');
 const renderer=read('src/renderer.js');
 const scan=read('src/scan.js');
@@ -27,17 +28,15 @@ write('index.html', template
   .replaceAll('/*EXT*/', 'html')
   .replace('/*ACCEPT*/', '.html,.htm')
   .replace('<!--OUTPUT-->', '<iframe id="output" title="Rendered webpage" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>')
-  .replace('/*EXAMPLE*/', () => sample(htmlExample))
-  .replace(/<details>[\s\S]*?<\/details>/, ''));
+  .replace('/*EXAMPLE*/', () => sample(htmlExample)));
 write('md.html',template
   .replaceAll('/*MODE*/', 'Markdown')
   .replaceAll('/*EXT*/', 'md')
   .replace('/*ACCEPT*/', '.md,.markdown,.txt')
   .replace('<!--OUTPUT-->', '<article id="output"></article>')
   .replace('/*FONTS*/',()=>css)
-  .replace('/*LIBRARIES*/',()=>join(md,katex,js).replace(/<\/script/gi,'<\\/script'))
-  .replace('/*EXAMPLE*/',()=>sample(read('demo/example.md')))
-  .replace('/*NOTICES*/',()=>notices.replaceAll('&','&amp;').replaceAll('<','&lt;')));
+  .replace('/*LIBRARIES*/',()=>join('/*!\n'+notices+'*/',md,katex,js).replace(/<\/script/gi,'<\\/script'))
+  .replace('/*EXAMPLE*/',()=>sample(read('demo/example.md'))));
 cpSync('vscode','dist/vscode',{recursive:true});
 cpSync('src/markdown.js','dist/vscode/markdown.js');
 cpSync(k+'fonts','dist/vscode/fonts',{recursive:true});
