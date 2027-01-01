@@ -1,0 +1,14 @@
+{
+  "name": "katikz",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Browser rendering for a subset of TikZ and TikZ-CD in Markdown",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.cjs"
+  },
+  "dependencies": {
+    "katex": "0.16.22",
+    "markdown-it": "15.3.0"
+  }
+}

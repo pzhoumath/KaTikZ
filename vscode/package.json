@@ -1,0 +1,26 @@
+{
+  "name": "math-notes-diagrams",
+  "displayName": "KaTikZ \u2014 Math Notes Diagrams",
+  "description": "Render math, tikzcd and tikzpicture in Markdown with dollar signs, LaTeX delimiters or code fences.",
+  "publisher": "local-math-notes",
+  "version": "0.3.0",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "contributes": {
+    "markdown.previewScripts": [
+      "./preview.js"
+    ],
+    "markdown.previewStyles": [
+      "./katex.min.css"
+    ],
+    "markdown.markdownItPlugins": true
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:markdown"
+  ]
+}
